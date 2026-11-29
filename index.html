@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>在做了在做了</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+
+    <section data-screen="input" class="active">
+      <h1>在做了在做了</h1>
+      <p class="sub">它不帮你规划，只让你开始</p>
+      <input id="task-input" type="text" placeholder="输入一件拖着的事" autocomplete="off">
+      <p id="repeat-hint" class="repeat-hint hidden" data-msg-2="第 2 次了。" data-msg-n="这是你第 {n} 次建它了。" data-strip="了 啊 吧 呀 呢 吗 哦 嘛 哈 啦 咯 喽 呗 嗯 ～ ， 。 ！ ？ 、 ： ； … “ ” ‘ ’ 「 」 （ ） , . ! ? : ;"></p>
+      <p id="exam-history-hint" class="split-tag hidden" data-tpl="上次推它：{d} · {n} 刀 · {g} 级 · 准时 {r}%"></p>
+      <p id="streak-line" class="split-tag hidden" data-tpl="已连续推刀 {n} 天"></p>
+      <button class="primary" data-action="start">开始</button>
+      <p id="input-hint" class="hint"></p>
+    </section>
+
+    <section data-screen="quiz">
+      <p id="quiz-intro" class="intro">先认识一下你（只测一次，随时可改）</p>
+      <h2 id="quiz-q" class="question"></h2>
+      <div id="quiz-options"></div>
+      <p id="quiz-progress" class="split-tag" data-tpl="第 {n} / {total} 题"></p>
+      <button id="quiz-skip" class="ghost" data-action="skip-quiz">跳过，用默认组合</button>
+      <div id="type-result" class="type-result hidden">
+        <p class="intro">你的拖延型</p>
+        <div class="type-badge">
+          <span id="type-emoji" class="type-emoji"></span>
+          <span id="type-name" class="type-name"></span>
+        </div>
+        <p id="type-code" class="type-code" data-tpl="拖延代码 {c}"></p>
+        <p id="type-tag" class="type-tag"></p>
+        <p id="type-advice" class="type-advice" data-tpl="给你一句：{a}"></p>
+        <p id="type-tone" class="type-tone" data-tpl="适合你的监工：{tone}"
+           data-rage="红脸" data-green="绿脸" data-cold="冷脸" data-sister="姐姐" data-buddy="损友"></p>
+        <button class="primary" data-action="type-go">选监工去</button>
+      </div>
+    </section>
+
+    <section data-screen="persona">
+      <div id="persona-cards"></div>
+      <p id="persona-type" class="split-tag hidden" data-tpl="你的拖延型：{t}"></p>
+      <div class="persona-extra">
+        <button class="ghost" data-action="retest" id="retest-link">重新测试</button>
+        <button class="ghost" data-action="new-card">+ 自建一张</button>
+      </div>
+    </section>
+
+    <section data-screen="exam">
+      <p class="intro">这件事带考试日期，先对齐再开刀</p>
+      <h2 class="question" id="exam-title" data-tpl="{name} · {m} 月考期"></h2>
+      <div class="exam-card">
+        <label class="exam-date-row">
+          <span>考试日期</span>
+          <input id="exam-date" type="date">
+        </label>
+        <p id="exam-days" class="expert-tag" data-tpl="距离考试还有 {d} 天" data-msg-today="就是今天！" data-msg-past="这个日期已经过了"></p>
+        <p id="exam-stage-name" class="split-tag"></p>
+        <p id="exam-stage-about" class="hint"></p>
+        <p class="hint">日期按该月第 2 个周六推算，可手改</p>
+      </div>
+      <p class="intro">今天先推这三刀：</p>
+      <div id="exam-cuts"></div>
+      <p id="exam-history" class="split-tag hidden" data-tpl="上次推它：{d} · {n} 刀 · {g} 级 · 准时 {r}%"></p>
+      <button class="primary" data-action="exam-go">按这个来</button>
+      <button class="ghost" data-action="exam-cancel">不用考试模式，走通用刀</button>
+    </section>
+
+    <section data-screen="q1">
+      <p id="intro-line" class="intro"></p>
+      <h2 class="question">这件事，最难受的是哪一点？</h2>
+      <button class="option" data-action="answer" data-layer="vague">太大不知从哪下手</button>
+      <button class="option" data-action="answer" data-layer="fear">怕做不好</button>
+      <button class="option" data-action="answer" data-layer="mood">就是不想动</button>
+      <button class="ghost" data-action="skip-q">跳过</button>
+    </section>
+
+    <section data-screen="plan">
+      <p class="intro">这个任务库外的事，先问三句再开刀</p>
+      <h2 id="plan-q" class="question"></h2>
+      <div id="plan-options"></div>
+      <p id="plan-progress" class="split-tag" data-tpl="第 {n} / {total} 题"></p>
+      <button class="ghost" data-action="skip-plan">跳过，用通用刀</button>
+    </section>
+
+    <section data-screen="route">
+      <p class="intro">这件事可以走几条路，挑一条</p>
+      <div id="route-list"></div>
+    </section>
+
+    <section data-screen="mission">
+      <div class="mission-top">
+        <span id="task-name" class="task-name" data-list-tpl="清单 {i} / {n} · {t}" data-exam-tpl="{name} · {stage}"></span>
+        <div id="ring" class="ring">
+          <svg viewBox="0 0 56 56" aria-hidden="true">
+            <circle class="ring-track" cx="28" cy="28" r="26"></circle>
+            <circle class="ring-progress" cx="28" cy="28" r="26"></circle>
+          </svg>
+          <span id="ring-text">2:00</span>
+        </div>
+      </div>
+      <p id="expert-tag" class="expert-tag" data-tpl="今日教练：{name}"></p>
+      <p id="exam-tag" class="expert-tag hidden" data-tpl="阶段：{s} · 距考试 {d} 天"></p>
+      <p id="diff-tag" class="expert-tag hidden" data-tpl="难度 {stars} · 预计约 {min} 分钟"></p>
+      <div id="subtitle" class="subtitle" data-msg-too-small="已经小到不能再小了。"></div>
+      <div id="cut-text" class="cut-text"></div>
+      <p id="sub-hint" class="sub-hint hidden" data-tpl="起步：{s}"></p>
+      <p id="split-tag" class="split-tag hidden">已拆小一级</p>
+      <p id="aux-tag" class="split-tag hidden" data-tpl="辅助 · 来自 {name}"></p>
+      <p class="cut-progress">第 <span id="cut-cur">1</span> <span id="cut-unit" data-cut="刀" data-item="项">刀</span> / 共 <span id="cut-total">3</span> <span id="cut-unit-total" data-cut="刀" data-item="项">刀</span></p>
+      <button class="primary" data-action="done">我做了</button>
+      <button class="dashed" data-action="split">还是不想动</button>
+      <div id="renew-slot" class="renew-slot" data-renew-text="再给我 5 分钟 ›" data-renew-done="今天就到这儿。明天它还在。"></div>
+      <p id="rest-note" class="sleep-line hidden" data-tpl="休息中 · 还剩 {sec} 秒" data-msg-back="休息结束，接着来"></p>
+      <div id="sleep-line" class="sleep-line hidden" data-action="sleep" data-t1="现在 {h}:{m}" data-t2="距离 07:00 还剩 {h} 小时 {m} 分。" data-t3="再拖 1 小时，剩 {h} 小时 {m} 分。">
+        <p id="sleep-1"></p>
+        <p id="sleep-2" class="hidden"></p>
+        <p id="sleep-3" class="hidden"></p>
+      </div>
+      <div id="overdue-popup" class="overdue-popup hidden">
+        <div class="popup-card">
+          <p id="popup-line"></p>
+          <p id="popup-extra" class="popup-extra hidden"></p>
+          <button class="primary" data-action="renew" id="popup-renew">继续</button>
+          <button class="ghost" data-action="skip-cut">跳过这一刀</button>
+          <button class="ghost" data-action="finish" data-msg-hold="按住 2 秒才能结束">结束</button>
+        </div>
+      </div>
+    </section>
+
+    <section data-screen="done">
+      <p id="done-line" class="done-line"></p>
+      <div id="done-actions">
+        <button class="primary" data-action="next" id="btn-next" data-label-cut="下一刀" data-label-list="下一项">下一刀</button>
+        <button class="ghost" data-action="finish" data-msg-hold="按住 2 秒才能结束">就到这</button>
+      </div>
+      <p id="auto-hint" class="split-tag hidden">3 秒后自动开始下一刀</p>
+      <div id="summary-block" class="hidden">
+        <p id="summary-line" class="done-line">今天推了 <span id="done-cuts">0</span> 刀</p>
+        <p id="badge-line" class="split-tag hidden" data-tpl="称号：{b}"></p>
+        <div id="report-block" class="hidden">
+          <p id="grade-line" class="grade"></p>
+          <div id="radar-block" class="radar-block hidden">
+            <p class="split-tag">六维工作状态</p>
+            <div class="radar-wrap">
+              <svg id="radar-svg" viewBox="0 0 220 190" aria-hidden="true"></svg>
+              <span class="radar-label rl-start">启动力</span>
+              <span class="radar-label rl-exec">执行力</span>
+              <span class="radar-label rl-rate">准时率</span>
+              <span class="radar-label rl-focus">专注度</span>
+              <span class="radar-label rl-stamina">续航力</span>
+              <span class="radar-label rl-help">求助力</span>
+            </div>
+          </div>
+          <div id="history-block" class="hidden">
+            <p class="split-tag">历史进度</p>
+            <p id="history-grades" class="split-tag" data-tpl="近 {n} 次：{g}"></p>
+            <div class="history-wrap">
+              <svg id="history-svg" viewBox="0 0 220 64" aria-hidden="true"></svg>
+            </div>
+          </div>
+          <p id="report-rate" class="split-tag" data-tpl="准时率 {rate}%"></p>
+          <p id="report-over" class="split-tag" data-tpl="平均超时 {min} 分钟"></p>
+          <p id="report-advice" class="done-line"></p>
+          <p id="tomorrow-line" class="split-tag" data-tpl="明天建议：{t}"></p>
+          <div id="report-actions">
+            <button class="primary" data-action="report-adopt">采纳建议</button>
+            <button class="ghost" data-action="report-skip">不用，谢谢</button>
+          </div>
+        </div>
+        <button class="primary" data-action="restart">再来一次</button>
+        <button class="micro-link" data-action="clear-seen">清空记录</button>
+      </div>
+    </section>
+
+  </main>
+
+  <button id="mute-btn" class="mute-btn" data-action="mute" data-label-sound="有声" data-label-muted="静音"></button>
+  <button id="opt-btn" class="mute-btn opt-btn" data-action="open-opt">监督设置</button>
+  <button id="sound-hint" class="sound-hint hidden" data-action="unlock-sound" data-hint="点一下屏幕，开启声音"></button>
+
+  <div id="opt-panel" class="panel-overlay hidden">
+    <div class="popup-card">
+      <p class="panel-title">监督设置</p>
+      <button class="opt-row" data-action="opt-toggle" data-optkey="m1">
+        <span class="opt-name">连环催</span>
+        <span class="opt-desc">超时后每 25 秒催一次</span>
+        <span class="opt-state" data-on="开" data-off="关"></span>
+      </button>
+      <button class="opt-row" data-action="opt-toggle" data-optkey="m2">
+        <span class="opt-name">系统通知</span>
+        <span class="opt-desc">切到别的页面也催你</span>
+        <span class="opt-state" data-on="开" data-off="关"></span>
+      </button>
+      <button class="opt-row" data-action="opt-toggle" data-optkey="m3">
+        <span class="opt-name">连续打卡</span>
+        <span class="opt-desc">首页显示连续推刀天数</span>
+        <span class="opt-state" data-on="开" data-off="关"></span>
+      </button>
+      <button class="opt-row" data-action="opt-toggle" data-optkey="m4">
+        <span class="opt-name">激将挽留</span>
+        <span class="opt-desc">结束前挽留你一分钟</span>
+        <span class="opt-state" data-on="开" data-off="关"></span>
+      </button>
+      <button class="opt-row" data-action="opt-toggle" data-optkey="m5">
+        <span class="opt-name">自动连刀</span>
+        <span class="opt-desc">做完 3 秒自动开下一刀</span>
+        <span class="opt-state" data-on="开" data-off="关"></span>
+      </button>
+      <button class="opt-row" data-action="opt-toggle" data-optkey="m7">
+        <span class="opt-name">刀数徽章</span>
+        <span class="opt-desc">累计刀数解锁称号</span>
+        <span class="opt-state" data-on="开" data-off="关"></span>
+      </button>
+      <button class="opt-row" data-action="opt-toggle" data-optkey="m8">
+        <span class="opt-name">结束冷静期</span>
+        <span class="opt-desc">结束按钮要按住 2 秒</span>
+        <span class="opt-state" data-on="开" data-off="关"></span>
+      </button>
+      <button class="opt-row" data-action="opt-toggle" data-optkey="m9">
+        <span class="opt-name">番茄休息提醒</span>
+        <span class="opt-desc">专注 25 分钟提醒休息 5 分钟</span>
+        <span class="opt-state" data-on="开" data-off="关"></span>
+      </button>
+      <label class="opt-penalty">惩罚宣言（超时弹窗里显示）
+        <input id="opt-penalty" type="text" placeholder="例如：再拖就删我游戏！">
+      </label>
+      <button class="primary" data-action="close-opt">保存并关闭</button>
+      <button class="ghost" data-action="opt-reset">恢复推荐组合</button>
+    </div>
+  </div>
+
+  <div id="card-panel" class="panel-overlay hidden">
+    <div class="popup-card">
+      <p class="panel-title">自建一张监工卡</p>
+      <input id="card-name" class="panel-input" type="text" placeholder="卡片名字（必填）">
+      <input id="card-tag" class="panel-input" type="text" placeholder="标签，如：擅长催人">
+      <div class="tone-row">
+        <button data-action="card-tone" data-tone="rage" class="tone-btn on">红脸</button>
+        <button data-action="card-tone" data-tone="green" class="tone-btn">绿脸</button>
+        <button data-action="card-tone" data-tone="cold" class="tone-btn">冷脸</button>
+        <button data-action="card-tone" data-tone="sister" class="tone-btn">姐姐</button>
+        <button data-action="card-tone" data-tone="buddy" class="tone-btn">损友</button>
+      </div>
+      <input id="card-line-due" class="panel-input" type="text" placeholder="到点台词（可空，{min} 会被换成剩余分钟）">
+      <input id="card-line-started" class="panel-input" type="text" placeholder="动手台词（可空）">
+      <input id="card-line-overdue" class="panel-input" type="text" placeholder="超时台词（可空）">
+      <button class="primary" data-action="save-card">保存卡片</button>
+      <button class="ghost" data-action="cancel-card">取消</button>
+    </div>
+  </div>
+
+  <div id="exit-guard" class="overdue-popup hidden">
+    <div class="popup-card">
+      <p id="guard-line"></p>
+      <button class="primary" data-action="exit-minute">再给我一分钟</button>
+      <button class="ghost" data-action="exit-now">坚持要走</button>
+    </div>
+  </div>
+
+  <div id="rest-popup" class="overdue-popup hidden">
+    <div class="popup-card">
+      <p id="rest-line" data-tpl="已专注 {min} 分钟，歇 5 分钟吧" data-tpl2="已专注 {min} 分钟，歇 10 分钟吧"></p>
+      <p id="rest-count" class="split-tag"></p>
+      <button class="primary" data-action="rest-break">去休息</button>
+      <button class="ghost" data-action="rest-skip">接着干</button>
+      <button class="ghost" data-action="rest-off">以后都别提醒</button>
+    </div>
+  </div>
+
+  <script src="data/lines.js"></script>
+  <script src="data/backup.js"></script>
+  <script src="data/coach.js"></script>
+  <script src="data/rules-1.js"></script>
+  <script src="data/rules-2.js"></script>
+  <script src="data/rules-3.js"></script>
+  <script src="fx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
