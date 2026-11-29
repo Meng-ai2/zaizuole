@@ -951,6 +951,16 @@
     }
     var e = elapsed();
 
+    var rtEl = $("#ring-text");
+    if (rtEl && clock) {
+      rtEl.textContent = mmss(Math.max(0, Math.round(clock.planned - e)));
+    }
+    var rpEl = $(".ring-progress");
+    if (rpEl && clock) {
+      var prog = clock.planned > 0 ? Math.max(0, Math.min(1, (clock.planned - e) / clock.planned)) : 0;
+      rpEl.style.setProperty("--progress", String(prog));
+    }
+
     if (opt.m9 && !DEMO && state.screen === "mission") {
       var fsec = focusToday() + Math.floor(e);
       var focusNeed = restNToday() >= 1 ? 2700 : 1500;
@@ -1632,7 +1642,7 @@
       var cu2 = $("#cut-unit-total");
       if (cu2) cu2.textContent = cu2.getAttribute(state.listMode ? "data-item" : "data-cut") || "";
       var rt = $("#ring-text");
-      if (rt) rt.textContent = mmss(clock ? clock.planned : 0);
+      if (rt) rt.textContent = mmss(clock ? Math.max(0, Math.round(clock.planned - elapsed())) : 0);
       var st = $("#subtitle");
       if (st) st.textContent = subText;
       var rs = $("#renew-slot");
@@ -2257,7 +2267,7 @@
       case "finish": {
         var fromPopup = popupOpen;
         closePopup();
-        if (opt.m8 && Date.now() - holdAt < 2000) {
+        if (opt.m8 && fromPopup && Date.now() - holdAt < 2000) {
           saySubtitle(el.getAttribute("data-msg-hold") || "");
           el.classList.remove("shake");
           void el.offsetWidth;
@@ -2433,16 +2443,33 @@
     render();
   });
 
-  document.addEventListener("pointerdown", function (e) {
+  function holdStart(e) {
     var el = e.target && e.target.closest ? e.target.closest('[data-action="finish"]') : null;
     if (!el || !opt.m8) return;
     holdAt = Date.now();
-  });
+  }
+
+  document.addEventListener("pointerdown", holdStart);
+  document.addEventListener("touchstart", holdStart);
+
+  function isEnterKey(e) {
+    return e.key === "Enter" || e.keyCode === 13;
+  }
+
+  var enterFired = false;
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && e.target && e.target.id === "task-input") {
+    if (isEnterKey(e) && e.target && e.target.id === "task-input") {
+      enterFired = true;
       startFlow();
     }
+  });
+
+  document.addEventListener("keyup", function (e) {
+    if (isEnterKey(e) && e.target && e.target.id === "task-input" && !enterFired) {
+      startFlow();
+    }
+    enterFired = false;
   });
 
   if (DEMO === 1) {
