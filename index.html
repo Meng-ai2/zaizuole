@@ -12,12 +12,38 @@
     <section data-screen="input" class="active">
       <h1>在做了在做了</h1>
       <p class="sub">它不帮你规划，只让你开始</p>
+      <div id="home-badges" class="hidden">
+        <span id="chip-streak" class="badge-chip hidden" data-tpl="🔥 连续 {n} 天"></span>
+        <span id="chip-cuts" class="badge-chip hidden" data-tpl="⚔️ 累计 {n} 刀"></span>
+        <span id="chip-title" class="badge-chip hidden" data-tpl="🏅 {b}"></span>
+      </div>
       <input id="task-input" type="text" placeholder="输入一件拖着的事" autocomplete="off">
       <p id="repeat-hint" class="repeat-hint hidden" data-msg-2="第 2 次了。" data-msg-n="这是你第 {n} 次建它了。" data-strip="了 啊 吧 呀 呢 吗 哦 嘛 哈 啦 咯 喽 呗 嗯 ～ ， 。 ！ ？ 、 ： ； … “ ” ‘ ’ 「 」 （ ） , . ! ? : ;"></p>
       <p id="exam-history-hint" class="split-tag hidden" data-tpl="上次推它：{d} · {n} 刀 · {g} 级 · 准时 {r}%"></p>
-      <p id="streak-line" class="split-tag hidden" data-tpl="已连续推刀 {n} 天"></p>
       <button class="primary" data-action="start">开始</button>
       <p class="split-tag">输完点「开始」</p>
+      <div id="home-grid">
+        <button class="home-card" data-action="open-type">
+          <span class="hc-icon">🧬</span>
+          <span class="hc-name">我的拖延型</span>
+          <span class="hc-desc">16 型人设</span>
+        </button>
+        <button class="home-card" data-action="open-history">
+          <span class="hc-icon">📜</span>
+          <span class="hc-name">历史报告</span>
+          <span class="hc-desc">每刀都有记录</span>
+        </button>
+        <button class="home-card" data-action="open-badges">
+          <span class="hc-icon">🏅</span>
+          <span class="hc-name">累计徽章</span>
+          <span class="hc-desc">刀数解锁称号</span>
+        </button>
+        <button class="home-card" data-action="open-opt">
+          <span class="hc-icon">⚙️</span>
+          <span class="hc-name">监督设置</span>
+          <span class="hc-desc">催法随你调</span>
+        </button>
+      </div>
       <p id="input-hint" class="hint"></p>
     </section>
 
@@ -187,49 +213,68 @@
   <div id="opt-panel" class="panel-overlay hidden">
     <div class="popup-card">
       <p class="panel-title">监督设置</p>
-      <button class="opt-row" data-action="opt-toggle" data-optkey="m1">
-        <span class="opt-name">连环催</span>
-        <span class="opt-desc">超时后每 25 秒催一次</span>
-        <span class="opt-state" data-on="开" data-off="关"></span>
-      </button>
-      <button class="opt-row" data-action="opt-toggle" data-optkey="m2">
-        <span class="opt-name">系统通知</span>
-        <span class="opt-desc">切到别的页面也催你</span>
-        <span class="opt-state" data-on="开" data-off="关"></span>
-      </button>
-      <button class="opt-row" data-action="opt-toggle" data-optkey="m3">
-        <span class="opt-name">连续打卡</span>
-        <span class="opt-desc">首页显示连续推刀天数</span>
-        <span class="opt-state" data-on="开" data-off="关"></span>
-      </button>
-      <button class="opt-row" data-action="opt-toggle" data-optkey="m4">
-        <span class="opt-name">激将挽留</span>
-        <span class="opt-desc">结束前挽留你一分钟</span>
-        <span class="opt-state" data-on="开" data-off="关"></span>
-      </button>
-      <button class="opt-row" data-action="opt-toggle" data-optkey="m5">
-        <span class="opt-name">自动连刀</span>
-        <span class="opt-desc">做完 3 秒自动开下一刀</span>
-        <span class="opt-state" data-on="开" data-off="关"></span>
-      </button>
-      <button class="opt-row" data-action="opt-toggle" data-optkey="m7">
-        <span class="opt-name">刀数徽章</span>
-        <span class="opt-desc">累计刀数解锁称号</span>
-        <span class="opt-state" data-on="开" data-off="关"></span>
-      </button>
-      <button class="opt-row" data-action="opt-toggle" data-optkey="m8">
-        <span class="opt-name">结束冷静期</span>
-        <span class="opt-desc">结束按钮要按住 2 秒</span>
-        <span class="opt-state" data-on="开" data-off="关"></span>
-      </button>
-      <button class="opt-row" data-action="opt-toggle" data-optkey="m9">
-        <span class="opt-name">番茄休息提醒</span>
-        <span class="opt-desc">专注 25 分钟提醒休息 5 分钟</span>
-        <span class="opt-state" data-on="开" data-off="关"></span>
-      </button>
-      <label class="opt-penalty">惩罚宣言（超时弹窗里显示）
-        <input id="opt-penalty" type="text" placeholder="例如：再拖就删我游戏！">
-      </label>
+      <div class="opt-tabs">
+        <button class="opt-tab on" data-action="opt-tab" data-tab="nag">提醒</button>
+        <button class="opt-tab" data-action="opt-tab" data-tab="streak">打卡徽章</button>
+        <button class="opt-tab" data-action="opt-tab" data-tab="guard">结束保护</button>
+        <button class="opt-tab" data-action="opt-tab" data-tab="penalty">惩罚宣言</button>
+      </div>
+      <div class="opt-group" data-group="nag">
+        <button class="opt-row" data-action="opt-toggle" data-optkey="m1">
+          <span class="opt-name">连环催</span>
+          <span class="opt-desc">超时后每 25 秒催一次</span>
+          <span class="opt-state" data-on="开" data-off="关"></span>
+        </button>
+        <button class="opt-row" data-action="opt-toggle" data-optkey="m10">
+          <span class="opt-name">升级催</span>
+          <span class="opt-desc">超时后每 30 秒催一次，越拖越响</span>
+          <span class="opt-state" data-on="开" data-off="关"></span>
+        </button>
+        <button class="opt-row" data-action="opt-toggle" data-optkey="m2">
+          <span class="opt-name">系统通知</span>
+          <span class="opt-desc">切到别的页面也催你</span>
+          <span class="opt-state" data-on="开" data-off="关"></span>
+        </button>
+        <button class="opt-row" data-action="opt-toggle" data-optkey="m9">
+          <span class="opt-name">番茄休息提醒</span>
+          <span class="opt-desc">专注 25 分钟提醒休息 5 分钟</span>
+          <span class="opt-state" data-on="开" data-off="关"></span>
+        </button>
+      </div>
+      <div class="opt-group hidden" data-group="streak">
+        <button class="opt-row" data-action="opt-toggle" data-optkey="m3">
+          <span class="opt-name">连续打卡</span>
+          <span class="opt-desc">首页显示连续推刀天数</span>
+          <span class="opt-state" data-on="开" data-off="关"></span>
+        </button>
+        <button class="opt-row" data-action="opt-toggle" data-optkey="m7">
+          <span class="opt-name">刀数徽章</span>
+          <span class="opt-desc">累计刀数解锁称号</span>
+          <span class="opt-state" data-on="开" data-off="关"></span>
+        </button>
+      </div>
+      <div class="opt-group hidden" data-group="guard">
+        <button class="opt-row" data-action="opt-toggle" data-optkey="m4">
+          <span class="opt-name">激将挽留</span>
+          <span class="opt-desc">结束前挽留你一分钟</span>
+          <span class="opt-state" data-on="开" data-off="关"></span>
+        </button>
+        <button class="opt-row" data-action="opt-toggle" data-optkey="m5">
+          <span class="opt-name">自动连刀</span>
+          <span class="opt-desc">做完 3 秒自动开下一刀</span>
+          <span class="opt-state" data-on="开" data-off="关"></span>
+        </button>
+        <button class="opt-row" data-action="opt-toggle" data-optkey="m8">
+          <span class="opt-name">结束冷静期</span>
+          <span class="opt-desc">结束按钮要按住 2 秒</span>
+          <span class="opt-state" data-on="开" data-off="关"></span>
+        </button>
+      </div>
+      <div class="opt-group hidden" data-group="penalty">
+        <label class="opt-penalty">惩罚宣言（超时弹窗里显示）
+          <input id="opt-penalty" type="text" placeholder="例如：再拖就删我游戏！">
+        </label>
+      </div>
       <button class="primary" data-action="close-opt">保存并关闭</button>
       <button class="ghost" data-action="opt-reset">恢复推荐组合</button>
     </div>
@@ -270,6 +315,21 @@
       <button class="primary" data-action="rest-break">去休息</button>
       <button class="ghost" data-action="rest-skip">接着干</button>
       <button class="ghost" data-action="rest-off">以后都别提醒</button>
+    </div>
+  </div>
+
+  <div id="info-panel" class="panel-overlay hidden">
+    <div class="popup-card">
+      <p id="info-title" class="panel-title" data-type="我的拖延型" data-history="历史报告" data-badges="累计徽章"></p>
+      <div id="info-body"
+           data-empty-type="还没测过。创建任务时顺手测一次，就有你的人设了。"
+           data-hist-tpl="{d} · {l} · {g} 级 · 准时 {r}% · {n} 刀"
+           data-hist-empty="还没有记录，推完第一刀就有了。"
+           data-badge-head="累计 {n} 刀 · 当前称号：{b}"
+           data-badge-none="暂无"
+           data-badge-got="已解锁"
+           data-badge-locked="还差 {x} 刀"></div>
+      <button class="ghost" data-action="close-info">关闭</button>
     </div>
   </div>
 

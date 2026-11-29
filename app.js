@@ -43,7 +43,9 @@
     examCuts: null,
     listMode: false,
     listTasks: [],
-    listIdx: 0
+    listIdx: 0,
+    infoPanel: "",
+    optTab: "nag"
   };
 
   var clock = null;
@@ -607,11 +609,16 @@
       if (typeof d[k] !== "boolean") continue;
       opt[k] = profile.watch.indexOf(k) !== -1;
     }
+    opt.m10 = true; // escalating nag stays on by default regardless of quiz watch
     writeOpt(opt);
   }
 
   function speak(text) {
     if (window.FX && typeof window.FX.say === "function") window.FX.say(text);
+  }
+
+  function chime() {
+    if (window.FX && typeof window.FX.coin === "function") window.FX.coin();
   }
 
   function readSeen() {
@@ -782,6 +789,7 @@
     }
     clock.dueFired = false;
     clock.overdueFired = false;
+    clock.nagAt = clock.dueAt + 30;
     clock.renewals += 1;
     stats.usedRenew = true;
     logClock("renew");
@@ -837,6 +845,7 @@
       dueFired: false,
       overdueFired: false,
       overduePopups: 0,
+      nagAt: planned + 30,
       interacted: false
     };
     subText = "";
@@ -920,6 +929,32 @@
     restOpenStart = 0;
   }
 
+  function setRing(e) {
+    var rtEl = $("#ring-text");
+    if (rtEl) {
+      if (!clock) {
+        rtEl.textContent = mmss(0);
+        rtEl.classList.remove("over");
+      } else {
+        var over = e - clock.planned;
+        if (over > 0) {
+          rtEl.textContent = "+" + mmss(over);
+          rtEl.classList.add("over");
+        } else {
+          rtEl.textContent = mmss(Math.max(0, Math.round(clock.planned - e)));
+          rtEl.classList.remove("over");
+        }
+      }
+    }
+    var ringEl = $("#ring");
+    if (ringEl && clock) ringEl.classList.toggle("over", e - clock.planned > 0);
+    var rpEl = $(".ring-progress");
+    if (rpEl && clock) {
+      var prog = clock.planned > 0 ? Math.max(0, Math.min(1, (clock.planned - e) / clock.planned)) : 0;
+      rpEl.style.setProperty("--progress", String(prog));
+    }
+  }
+
   function tick() {
     if (!clock) return;
     if (popupOpen) return;
@@ -951,15 +986,7 @@
     }
     var e = elapsed();
 
-    var rtEl = $("#ring-text");
-    if (rtEl && clock) {
-      rtEl.textContent = mmss(Math.max(0, Math.round(clock.planned - e)));
-    }
-    var rpEl = $(".ring-progress");
-    if (rpEl && clock) {
-      var prog = clock.planned > 0 ? Math.max(0, Math.min(1, (clock.planned - e) / clock.planned)) : 0;
-      rpEl.style.setProperty("--progress", String(prog));
-    }
+    setRing(e);
 
     if (opt.m9 && !DEMO && state.screen === "mission") {
       var fsec = focusToday() + Math.floor(e);
@@ -979,6 +1006,7 @@
       popupLine = line("overdue", { overtimeMin: overtimeMin(e) });
       saySubtitle(popupLine);
       speak(popupLine);
+      chime();
       maybeNotify(popupLine);
       logClock("overdue");
       render();
@@ -989,8 +1017,21 @@
       var dueLine = line("due");
       saySubtitle(dueLine);
       speak(dueLine);
+      chime();
       maybeNotify(dueLine);
       logClock("due");
+      render();
+      return;
+    }
+    if (opt.m10 && !DEMO && e > clock.planned && e >= clock.nagAt) {
+      clock.nagAt = e + 30;
+      var otm = Math.floor((e - clock.planned) / 60);
+      var nagLine = otm < 1 ? line("due") : line("overdue", { overtimeMin: overtimeMin(e) });
+      saySubtitle(nagLine);
+      speak(nagLine);
+      if (window.FX && typeof window.FX.nag === "function") window.FX.nag(2 + otm);
+      maybeNotify(nagLine);
+      logClock("nag");
       render();
       return;
     }
@@ -1215,7 +1256,8 @@
       html += '<polygon points="' + gp.join(" ") + '" class="radar-grid"/>';
     }
     for (var a = 0; a < 6; a++) {
-      html += '<line x1="110" y1="95" x2="' + pt(ang[a], R) + '" class="radar-axis"/>';
+      var axy = pt(ang[a], R).split(",");
+      html += '<line x1="110" y1="95" x2="' + axy[0] + '" y2="' + axy[1] + '" class="radar-axis"/>';
     }
     var keys = ["start", "exec", "rate", "focus", "stamina", "help"];
     var dp = [];
@@ -1283,6 +1325,76 @@
     return html;
   }
 
+  function fillInfoBody(ib, mode) {
+    var C = window.COACH || {};
+    if (mode === "type") {
+      var code = (profile && profile.type) ? profile.type : state.typeCode;
+      var td = (C.types || {})[code] || null;
+      var src = $("#type-result");
+      var at = function (id, key) {
+        var el = src ? src.querySelector(id) : null;
+        return el ? (el.getAttribute(key) || "") : "";
+      };
+      ib.className = "mode-type";
+      if (!td) {
+        ib.textContent = ib.getAttribute("data-empty-type") || "";
+        return;
+      }
+      var h = '<div class="type-badge"><span class="type-emoji">' + (td.emoji || "") + '</span><span class="type-name">' + (td.name || code) + "</span></div>";
+      h += '<p class="type-code">' + at("#type-code", "data-tpl").replace("{c}", code) + "</p>";
+      h += '<p class="type-tag">' + (td.tag || "") + "</p>";
+      h += '<p class="type-advice">' + at("#type-advice", "data-tpl").replace("{a}", td.advice || "") + "</p>";
+      h += '<p class="type-tone">' + at("#type-tone", "data-tpl").replace("{tone}", at("#type-tone", "data-" + (td.tone || ""))) + "</p>";
+      ib.innerHTML = h;
+      return;
+    }
+    if (mode === "badges") {
+      var total = readCuts();
+      var cur = badgeFor(total);
+      var list = C.badges || [];
+      ib.className = "mode-badges";
+      var h2 = '<p class="info-head">' + (ib.getAttribute("data-badge-head") || "")
+        .replace("{n}", String(total))
+        .replace("{b}", cur || ib.getAttribute("data-badge-none") || "") + "</p>";
+      for (var i = 0; i < list.length; i++) {
+        var b = list[i];
+        var got = total >= b.need;
+        var st = got
+          ? (ib.getAttribute("data-badge-got") || "")
+          : (ib.getAttribute("data-badge-locked") || "").replace("{x}", String(b.need - total));
+        h2 += '<div class="info-row' + (got ? " got" : "") + '"><span class="info-row-name">' + b.name + '</span><span class="info-row-state">' + st + "</span></div>";
+      }
+      ib.innerHTML = h2;
+      return;
+    }
+    var H = readHistory();
+    var tpl = ib.getAttribute("data-hist-tpl") || "";
+    var rows = [];
+    var keys = H.tasks || {};
+    for (var k in keys) {
+      var label = k;
+      if (label.indexOf("task:") === 0) label = label.slice(5);
+      else if (label.indexOf("exam:") === 0) label = label.slice(5);
+      else if (label.indexOf("list:") === 0) label = label.slice(5);
+      var arr = keys[k];
+      for (var j = arr.length - 1; j >= 0; j--) {
+        var it2 = arr[j];
+        rows.push(tpl.replace("{d}", it2.d).replace("{l}", label).replace("{g}", String(it2.g).toUpperCase()).replace("{r}", String(it2.r)).replace("{n}", String(it2.n)));
+      }
+    }
+    if (rows.length > 40) rows = rows.slice(0, 40);
+    ib.className = "mode-history";
+    if (!rows.length) {
+      ib.textContent = ib.getAttribute("data-hist-empty") || "";
+      return;
+    }
+    var h3 = "";
+    for (var r = 0; r < rows.length; r++) {
+      h3 += '<div class="info-row"><span class="info-row-name">' + rows[r] + "</span></div>";
+    }
+    ib.innerHTML = h3;
+  }
+
   function render() {
     var mb = $("#mute-btn");
     if (mb) {
@@ -1337,11 +1449,27 @@
           rh.classList.add("hidden");
         }
       }
-      var stre = $("#streak-line");
-      if (stre) {
+      var bs = $("#home-badges");
+      if (bs) {
         var sd = readStreak().days;
-        stre.classList.toggle("hidden", !sd || DEMO > 0);
-        if (sd && !DEMO) stre.textContent = (stre.getAttribute("data-tpl") || "").replace("{n}", String(sd));
+        var ct2 = readCuts();
+        var bn2 = badgeFor(ct2);
+        var chipS = $("#chip-streak");
+        var chipC = $("#chip-cuts");
+        var chipT = $("#chip-title");
+        if (chipS) {
+          chipS.classList.toggle("hidden", !sd || DEMO > 0);
+          if (sd && !DEMO) chipS.textContent = (chipS.getAttribute("data-tpl") || "").replace("{n}", String(sd));
+        }
+        if (chipC) {
+          chipC.classList.toggle("hidden", !ct2 || DEMO > 0);
+          if (ct2 && !DEMO) chipC.textContent = (chipC.getAttribute("data-tpl") || "").replace("{n}", String(ct2));
+        }
+        if (chipT) {
+          chipT.classList.toggle("hidden", !bn2 || DEMO > 0);
+          if (bn2 && !DEMO) chipT.textContent = (chipT.getAttribute("data-tpl") || "").replace("{b}", bn2);
+        }
+        bs.classList.toggle("hidden", DEMO > 0 || (!sd && !ct2 && !bn2));
       }
       var ehh = $("#exam-history-hint");
       if (ehh) {
@@ -1641,8 +1769,7 @@
       if (cu1) cu1.textContent = cu1.getAttribute(state.listMode ? "data-item" : "data-cut") || "";
       var cu2 = $("#cut-unit-total");
       if (cu2) cu2.textContent = cu2.getAttribute(state.listMode ? "data-item" : "data-cut") || "";
-      var rt = $("#ring-text");
-      if (rt) rt.textContent = mmss(clock ? Math.max(0, Math.round(clock.planned - elapsed())) : 0);
+      setRing(elapsed());
       var st = $("#subtitle");
       if (st) st.textContent = subText;
       var rs = $("#renew-slot");
@@ -1825,10 +1952,29 @@
       }
       var pi = $("#opt-penalty");
       if (pi && document.activeElement !== pi) pi.value = opt.m6 || "";
+      var tabs = opp.querySelectorAll("[data-action='opt-tab']");
+      for (var tbi = 0; tbi < tabs.length; tbi++) {
+        tabs[tbi].classList.toggle("on", tabs[tbi].getAttribute("data-tab") === state.optTab);
+      }
+      var groups = opp.querySelectorAll(".opt-group");
+      for (var gi = 0; gi < groups.length; gi++) {
+        groups[gi].classList.toggle("hidden", groups[gi].getAttribute("data-group") !== state.optTab);
+      }
     }
 
     var cp = $("#card-panel");
     if (cp) cp.classList.toggle("hidden", !cardPanel);
+
+    var ip = $("#info-panel");
+    if (ip) {
+      ip.classList.toggle("hidden", !state.infoPanel);
+      if (state.infoPanel) {
+        var it = $("#info-title");
+        if (it) it.textContent = it.getAttribute("data-" + state.infoPanel) || "";
+        var ib = $("#info-body");
+        if (ib) fillInfoBody(ib, state.infoPanel);
+      }
+    }
 
     var eg = $("#exit-guard");
     if (eg) {
@@ -2135,6 +2281,27 @@
         break;
       case "open-opt":
         optPanel = true;
+        state.optTab = "nag";
+        render();
+        break;
+      case "opt-tab":
+        state.optTab = el.getAttribute("data-tab") || "nag";
+        render();
+        break;
+      case "open-type":
+        state.infoPanel = "type";
+        render();
+        break;
+      case "open-history":
+        state.infoPanel = "history";
+        render();
+        break;
+      case "open-badges":
+        state.infoPanel = "badges";
+        render();
+        break;
+      case "close-info":
+        state.infoPanel = "";
         render();
         break;
       case "close-opt":
@@ -2378,7 +2545,9 @@
           examCuts: null,
           listMode: false,
           listTasks: [],
-          listIdx: 0
+          listIdx: 0,
+          infoPanel: "",
+          optTab: "nag"
         };
         stats = { cut: [], usedSplit: false, usedRenew: false };
         subText = "";

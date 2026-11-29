@@ -80,6 +80,23 @@ window.FX = (function () {
     }
   }
 
+  function nag(level) {
+    if (muted) return;
+    var ac = ensureAudio();
+    if (!ac) return;
+    try {
+      var t = ac.currentTime;
+      var n = Math.max(1, Math.min(6, Math.floor(Number(level) || 1)));
+      for (var i = 0; i < n; i++) {
+        var f = 760 + i * 140;
+        tone(ac, t + i * 0.24, f, 0.14);
+        tone(ac, t + i * 0.24 + 0.16, f * 1.25, 0.1);
+      }
+    } catch (err) {
+      // 静默
+    }
+  }
+
   function reducedMotion() {
     try {
       return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -248,6 +265,7 @@ window.FX = (function () {
     coin: coin,
     boom: boom,
     say: say,
+    nag: nag,
     unlock: unlock,
     muted: muted
   };
